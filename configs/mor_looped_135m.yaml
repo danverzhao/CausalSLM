@@ -1,0 +1,86 @@
+# Architecture 1: MoR-Looped (~135M Unique Parameters, ~1.0x FLOP-Matched to SmolLM2-135M)
+# Input-Anchored Adaptive Looped Transformer with strictly causal token-level routing
+# (0..4 loops, target avg ~1.05 core passes) and frozen KV reuse for exited tokens.
+# Tuned for single 12 GB NVIDIA RTX 4070 (peak VRAM < 10 GB) with BF16 + chunked CE.
+
+model_type: mor_looped
+
+model:
+  vocab_size: 49152
+  d_model: 576
+  n_heads: 9
+  n_kv_heads: 3
+  head_dim: 64
+  intermediate_size: 1536
+  max_seq_len: 2048
+  rope_theta: 100000.0
+  rms_norm_eps: 1.0e-5
+  dropout: 0.0
+  tie_word_embeddings: true
+  initializer_range: 0.02
+
+  # Prelude & Coda (4L + 4L at d=576)
+  n_prelude_layers: 4
+  n_coda_layers: 4
+  use_prelude_residual: true
+
+  # Shared Input-Anchored Looped Core (12L: 6L + 6H at d_core=768)
+  d_core: 768
+  n_l_layers: 6
+  n_h_layers: 6
+  core_n_heads: 12
+  core_n_kv_heads: 4
+  core_head_dim: 64
+  core_intermediate_size: 2048
+  n_micro_steps: 1
+  use_input_anchor: true
+  anchor_init_bias: -2.0
+  gate_init_bias: -2.0
+
+  # Token-Level Adaptive Depth Routing (MoR, 0..4 loops)
+  max_loops: 4
+  fixed_loops: 0
+  use_routing: true
+  router_threshold: 0.5
+  router0_init_bias: 0.35
+  routerk_init_bias: -0.25
+  target_avg_loops: 1.05
+  target_entry_rate: 0.60
+  max_grad_loops: 4
+
+  # Composite 3-Loss Objective (L_NTP + L_budget + L_STP)
+  use_stp: true
+  lambda_stp: 0.015
+  stp_strides: [1]
+  stp_loop_weight: 0.5
+  lambda_budget: 0.05
+
+  # Memory controls (safe <7 GB VRAM on 12 GB RTX 4070)
+  gradient_checkpointing: true
+  ce_chunk_size: 512
+
+data:
+  data_dir: data/shards_dev
+  seq_len: 2048
+  seed: 42
+  num_workers: 0
+
+train:
+  batch_size: 4
+  grad_accum_steps: 16
+  max_steps: 1000
+  lr: 6.0e-4
+  min_lr: 6.0e-5
+  warmup_steps: 100
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  grad_clip: 1.0
+  dtype: bfloat16
+  use_compile: false
+  log_interval: 10
+  eval_interval: 50
+  eval_batches: 16
+  save_interval: 500
+  output_dir: runs/mor_looped_135m

@@ -1,0 +1,73 @@
+# Ablation: Fixed loop depth (k = 2, no adaptive ACT halting)
+model_type: causal_slm
+
+model:
+  vocab_size: 49152
+  d_model: 576
+  n_heads: 9
+  n_kv_heads: 3
+  head_dim: 64
+  intermediate_size: 1536
+  max_seq_len: 2048
+  rope_theta: 100000.0
+  rms_norm_eps: 1.0e-5
+  dropout: 0.0
+  tie_word_embeddings: true
+  n_prelude_layers: 4
+  d_boundary: 128
+  d_causal: 768
+  d_style: 192
+  use_dlcm: true
+  target_compression_ratio: 3.0
+  n_h_layers: 6
+  n_l_layers: 6
+  core_n_heads: 12
+  core_n_kv_heads: 4
+  core_head_dim: 64
+  core_intermediate_size: 2048
+  n_latent_slots: 16
+  use_latent_slots: true
+  n_micro_steps: 1
+  max_loops: 4
+  fixed_loops: 2
+  use_halting: false
+  gate_init_bias: -2.0
+  one_step_grad: true
+  use_moe: false
+  n_coda_layers: 4
+  use_verbatim_skip: true
+  use_stp: true
+  lambda_stp: 0.02
+  stp_strides: [1]
+  stp_loop_weight: 0.5
+  lambda_comp: 0.05
+  lambda_halt: 0.0
+  lambda_ortho: 0.001
+  gradient_checkpointing: true
+  ce_chunk_size: 512
+
+data:
+  data_dir: data/shards_dev
+  seq_len: 2048
+  seed: 42
+  num_workers: 0
+
+train:
+  batch_size: 4
+  grad_accum_steps: 32
+  max_steps: 1000
+  lr: 6.0e-4
+  min_lr: 6.0e-5
+  warmup_steps: 100
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  grad_clip: 1.0
+  dtype: bfloat16
+  use_compile: false
+  log_interval: 10
+  eval_interval: 50
+  eval_batches: 16
+  save_interval: 500
+  output_dir: runs/ablation_fixed_loops

@@ -1,0 +1,57 @@
+# Python & Virtual Environments
+.venv/
+venv/
+env/
+.modal-venv/
+**/.venv/
+**/.modal-venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Model Checkpoints, Weights & Training Outputs
+runs/
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.safetensors
+*.onnx
+*.gguf
+website/exports/
+
+# Prepared Token Shards & Datasets (regenerate with data/prepare_shards.py)
+data/shards_*/
+*.parquet
+*.arrow
+
+# Environment Variables, Secrets & Local Credentials
+.env
+.env.*
+*.pem
+*.key
+.hf_token
+
+# Logs & Temporary Files
+*.log
+*.tmp
+*.bak
+
+# OS & Editor Artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo

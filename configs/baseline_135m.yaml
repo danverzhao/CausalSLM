@@ -1,0 +1,54 @@
+# Model A: SmolLM2-135M Dense Transformer Baseline (README Section 4)
+# Tuned for single 12 GB NVIDIA RTX 4070 (peak VRAM < 10 GB) with BF16 + chunked CE.
+
+model_type: baseline
+
+model:
+  vocab_size: 49152
+  d_model: 576
+  n_layers: 30
+  n_heads: 9
+  n_kv_heads: 3
+  head_dim: 64
+  intermediate_size: 1536
+  max_seq_len: 2048
+  rope_theta: 100000.0
+  rms_norm_eps: 1.0e-5
+  dropout: 0.0
+  tie_word_embeddings: true
+  initializer_range: 0.02
+  gradient_checkpointing: true
+  ce_chunk_size: 512
+  # Passive STP diagnostic logging only (lambda_stp = 0.0 => detached from gradients)
+  log_stp: true
+  lambda_stp: 0.0
+  stp_strides: [1]
+
+data:
+  data_dir: data/shards_dev
+  seq_len: 2048
+  seed: 42
+  num_workers: 0
+
+train:
+  # Global batch size = batch_size * grad_accum_steps * seq_len
+  # Default full-run target: 4 * 32 * 2048 = 262,144 tokens/step (~262K)
+  # Override --grad_accum_steps and --max_steps on CLI for quick dev smoke tests.
+  batch_size: 4
+  grad_accum_steps: 32
+  max_steps: 1000
+  lr: 6.0e-4
+  min_lr: 6.0e-5
+  warmup_steps: 100
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  grad_clip: 1.0
+  dtype: bfloat16
+  use_compile: false  # Native Windows lacks Triton for inductor; enable on Linux/WSL2
+  log_interval: 10
+  eval_interval: 50
+  eval_batches: 16
+  save_interval: 500
+  output_dir: runs/baseline_135m

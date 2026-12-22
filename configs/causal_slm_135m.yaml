@@ -1,0 +1,98 @@
+# Model B: Causal-SLM (~135M Parameters, FLOP-Matched to SmolLM2-135M)
+# Tuned for single 12 GB NVIDIA RTX 4070 (peak VRAM < 10 GB) with BF16 + chunked CE.
+
+model_type: causal_slm
+
+model:
+  vocab_size: 49152
+  d_model: 576
+  n_heads: 9
+  n_kv_heads: 3
+  head_dim: 64
+  intermediate_size: 1536
+  max_seq_len: 2048
+  rope_theta: 100000.0
+  rms_norm_eps: 1.0e-5
+  dropout: 0.0
+  tie_word_embeddings: true
+  initializer_range: 0.02
+
+  # Stage 1: Inverse Renderer
+  n_prelude_layers: 4
+  d_boundary: 128
+  d_causal: 768
+  d_style: 192
+  use_dlcm: true
+  gumbel_tau: 1.0
+  use_gumbel_train: true
+  target_compression_ratio: 3.0
+
+  # Stage 2: Nested Zoomable Function Engine
+  n_h_layers: 6
+  n_l_layers: 6
+  core_n_heads: 12
+  core_n_kv_heads: 4
+  core_head_dim: 64
+  core_intermediate_size: 2048
+  n_latent_slots: 16
+  use_latent_slots: true
+  n_micro_steps: 1
+  max_loops: 4
+  fixed_loops: 0
+  use_halting: true
+  halting_eps: 0.01
+  halting_threshold: 0.5
+  target_loops: 2.5
+  gate_init_bias: -2.0
+  one_step_grad: false
+  max_grad_loops: 3
+
+  # Optional Sparse MoE in Micro L-Module
+  use_moe: false
+  moe_num_experts: 8
+  moe_top_k: 2
+  moe_intermediate_size: 1024
+
+  # Stage 3: Surface Renderer
+  n_coda_layers: 4
+  use_verbatim_skip: true
+
+  # Composite Objective (README Section 6)
+  use_stp: true
+  lambda_stp: 0.02
+  stp_strides: [1]
+  stp_loop_weight: 0.5
+  lambda_comp: 0.05
+  lambda_halt: 0.05
+  lambda_moe: 0.01
+  lambda_ortho: 0.001
+
+  # Memory controls
+  gradient_checkpointing: true
+  ce_chunk_size: 512
+
+data:
+  data_dir: data/shards_dev
+  seq_len: 2048
+  seed: 42
+  num_workers: 0
+
+train:
+  batch_size: 4
+  grad_accum_steps: 32
+  max_steps: 1000
+  lr: 6.0e-4
+  min_lr: 6.0e-5
+  warmup_steps: 100
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  grad_clip: 1.0
+  dtype: bfloat16
+  use_compile: false
+  log_interval: 10
+  eval_interval: 50
+  eval_batches: 16
+  save_interval: 500
+  output_dir: runs/causal_slm_135m

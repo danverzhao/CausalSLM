@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Causal-SLM</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell sidebar-collapsed" id="app-shell">
+    <!-- Collapsible Left Rail / Sidebar (Folded by default like Gemini) -->
+    <aside class="sidebar" id="sidebar" aria-label="Controls and History">
+      <div class="sidebar-top">
+        <button id="btn-toggle-sidebar" class="rail-btn" type="button" title="Toggle sidebar" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+
+        <button id="btn-new-chat" class="rail-action" type="button" title="New chat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span class="sidebar-label">New chat</span>
+        </button>
+      </div>
+
+      <!-- Expanded Sidebar Foldable Containers -->
+      <div class="sidebar-scroll">
+        <details class="accordion" id="acc-chats" open>
+          <summary class="accordion-summary">
+            <span>Recent</span>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <div class="accordion-body compact">
+            <div class="chat-list" id="chat-list"></div>
+          </div>
+        </details>
+
+        <details class="accordion" id="acc-params">
+          <summary class="accordion-summary">
+            <span>Parameters</span>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <div class="accordion-body">
+            <div class="field">
+              <div class="field-row">
+                <label for="max-tokens">Max tokens</label>
+                <span class="value-badge" id="max-tokens-val">96</span>
+              </div>
+              <input id="max-tokens" type="range" min="16" max="256" step="8" value="96" />
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="temperature">Temperature</label>
+                <span class="value-badge" id="temperature-val">0.70</span>
+              </div>
+              <input id="temperature" type="range" min="0" max="1.5" step="0.05" value="0.7" />
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="top-k">Top-K</label>
+                <span class="value-badge" id="top-k-val">40</span>
+              </div>
+              <input id="top-k" type="range" min="1" max="100" step="1" value="40" />
+            </div>
+
+            <div class="field">
+              <label for="force-loops">Causal-SLM loops</label>
+              <select id="force-loops">
+                <option value="">Auto (ACT)</option>
+                <option value="1">Force k = 1</option>
+                <option value="2">Force k = 2</option>
+                <option value="3">Force k = 3</option>
+                <option value="4">Force k = 4</option>
+              </select>
+            </div>
+
+            <label class="toggle-field">
+              <input id="include-history" type="checkbox" />
+              <span>Send prior turns as context</span>
+            </label>
+          </div>
+        </details>
+
+        <details class="accordion" id="acc-routing">
+          <summary class="accordion-summary">
+            <span>Active Routing</span>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <div class="accordion-body">
+            <div class="route-info" id="model-a-meta"></div>
+            <div class="route-info hidden" id="model-b-meta"></div>
+            <button id="btn-open-servers-inline" class="mini-btn" type="button">Edit server URLs</button>
+          </div>
+        </details>
+
+        <details class="accordion" id="acc-presets">
+          <summary class="accordion-summary">
+            <span>Demo Prompts</span>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <div class="accordion-body compact">
+            <div class="preset-list" id="preset-list"></div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Sidebar Bottom Icons (always accessible even when folded) -->
+      <div class="sidebar-bottom">
+        <button id="btn-rail-params" class="rail-action" type="button" title="Generation parameters">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <circle cx="9" cy="6" r="2" fill="currentColor"></circle>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <circle cx="15" cy="12" r="2" fill="currentColor"></circle>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+            <circle cx="11" cy="18" r="2" fill="currentColor"></circle>
+          </svg>
+          <span class="sidebar-label">Parameters</span>
+        </button>
+
+        <button id="btn-endpoints" class="rail-action" type="button" title="Configure model servers">
+          <span class="dot" id="global-status-dot"></span>
+          <span class="sidebar-label">Servers</span>
+        </button>
+
+        <button id="btn-theme" class="rail-action" type="button" title="Toggle theme">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+          <span class="sidebar-label" id="theme-label">Light mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Backdrop when sidebar opens on small screens -->
+    <div class="sidebar-backdrop hidden" id="sidebar-backdrop"></div>
+
+    <!-- Main Gemini-Style Centered Area -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-mobile-menu" class="rail-btn mobile-only" type="button" title="Menu" aria-label="Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </button>
+
+          <div class="model-pickers">
+            <select id="model-a-select" class="model-pill" aria-label="Primary model"></select>
+            <span class="vs-sep hidden" id="vs-sep">vs</span>
+            <select id="model-b-select" class="model-pill hidden" aria-label="Comparison model"></select>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="mode-switch" role="tablist" aria-label="View Mode">
+            <button id="btn-mode-single" class="mode-btn active" role="tab" aria-selected="true" type="button">
+              Single
+            </button>
+            <button id="btn-mode-compare" class="mode-btn" role="tab" aria-selected="false" type="button">
+              Compare
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scrollable Conversation / Stage -->
+      <main class="stage" id="stage">
+        <!-- Clean Welcome View (shown when active chat has 0 turns) -->
+        <section class="welcome" id="welcome-view">
+          <h1 class="welcome-title">Causal-SLM</h1>
+          <p class="welcome-sub">Test your 135M models individually or side-by-side across cloud servers.</p>
+          <div class="starter-chips" id="starter-chips"></div>
+        </section>
+
+        <!-- Persistent Multi-Turn Conversation Thread -->
+        <section class="thread hidden" id="chat-thread"></section>
+      </main>
+
+      <!-- Floating Bottom Pill Composer (Gemini-style) -->
+      <div class="composer-dock">
+        <div class="composer">
+          <textarea
+            id="prompt-input"
+            rows="1"
+            placeholder="Ask Causal-SLM..."
+          ></textarea>
+          <div class="composer-bar">
+            <div class="composer-chips">
+              <button id="chip-params" class="composer-chip" type="button" title="Adjust generation settings">
+                <span id="chip-params-text">96 tok · T=0.70 · Auto loops</span>
+              </button>
+            </div>
+            <div class="composer-actions">
+              <button id="btn-stop" class="send-btn stop hidden" type="button" title="Stop generating" aria-label="Stop">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                </svg>
+              </button>
+              <button id="btn-generate" class="send-btn" type="button" title="Generate (Enter)" aria-label="Generate">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="19" x2="12" y2="5"></line>
+                  <polyline points="5 12 12 5 19 12"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="composer-footnote" id="composer-footnote">Demo mode active — open Servers in the left bar to connect Hugging Face or Modal.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Server / Endpoint Configuration Modal -->
+  <div class="modal-backdrop hidden" id="endpoints-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <header class="modal-header">
+        <div>
+          <h2 id="modal-title">Model Server Routing</h2>
+          <p class="modal-subtitle">
+            Point each model to its own server (Hugging Face Space, Modal GPU, localhost, or "demo"). Saved in your browser.
+          </p>
+        </div>
+        <button id="btn-close-modal" class="mini-btn" type="button">Close</button>
+      </header>
+
+      <div class="modal-body" id="endpoint-rows"></div>
+
+      <footer class="modal-footer">
+        <div class="modal-footer-left">
+          <button id="btn-add-model" class="mini-btn" type="button">+ Add Model</button>
+          <button id="btn-reset-endpoints" class="text-btn" type="button">Reset Defaults</button>
+        </div>
+        <div class="modal-footer-right">
+          <button id="btn-ping-all" class="mini-btn" type="button">Check Health</button>
+          <button id="btn-save-endpoints" class="btn-primary-sm" type="button">Save &amp; Apply</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
